@@ -1,42 +1,25 @@
-import express from "express";
-import cookieParser from "cookie-parser";
-import cors from "cors";
-import dotenv from "dotenv";
-import connectDB from "./utils/db.js";
-import userRouter from "./routes/user.routes.js";
-import companyRouter from "./routes/company.routes.js";
-import jobRouter from "./routes/job.routes.js";
-import applicantionRouter from "./routes/application.routes.js";
-dotenv.config({});
-
-const app = express();
-
-connectDB()
-
-// middlewares
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser());
-const corsOptions = {
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-    credentials: true,
+import { getConfig } from './config.js';
+import connectDB from './utils/db.js';
+import { createApp } from './app.js';
+import mongoose from 'mongoose';
+import { User } from './models/user.model.js';
+import { Company } from './models/company.models.js';
+import { Job } from './models/job.models.js';
+import { Application } from './models/application.models.js';
+const config = getConfig();
+await connectDB(config.mongoUri);
+// Do not accept traffic before the uniqueness and search indexes are available.
+await Promise.all([User, Company, Job, Application].map((model) => model.createIndexes()));
+const app = createApp(config);
+if (!process.env.VERCEL) {
+  const server = app.listen(config.port, () => console.log(`Server listening on ${config.port}`));
+  for (const signal of ['SIGTERM', 'SIGINT'])
+    process.once(signal, () => {
+      server.close(async () => {
+        await mongoose.disconnect();
+        process.exit(0);
+      });
+      setTimeout(() => process.exit(1), 10000).unref();
+    });
 }
-app.use(cors(corsOptions));
-
-app.get("/",(req,res)=>{
-    res.send("Welcome to the server");
-})
-
-const PORT = process.env.PORT || 3000;
-
-
-app.use("/api/v1/user", userRouter);
-app.use("/api/v1/company", companyRouter);
-app.use("/api/v1/job", jobRouter);
-app.use("/api/v1/application", applicantionRouter);
-
-
-app.listen(PORT, () => {
-    
-    console.log(`Server running at port ${PORT}`);
-})
+export default app;

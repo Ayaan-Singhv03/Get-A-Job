@@ -1,138 +1,111 @@
-import React, { useEffect, useState } from 'react'
-import Navbar from './shared/Navbar'
-import Footer from './shared/Footer'
-import FilterCard from './FilterCard'
-import Job from './Job'
-import { useDispatch, useSelector } from 'react-redux'
-import { motion } from 'framer-motion'
-import useGetAllJobs from '@/hooks/useGetAllJobs'
-import { setSearchedQuery } from '@/redux/jobSlice'
-import { Button } from './ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
-import { Avatar, AvatarImage } from './ui/avatar'
-import { LogOut, User2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
-
-
-// const jobs = [
-//     1, 2, 3, 4, 5, 6, 7, 8, 9, 10
-// ]
-
-
-function Jobs() {
-
-    const dispatch = useDispatch();
-
-    useGetAllJobs();
-    const { allJobs, searchedQuery } = useSelector(state => state.job);
-
-    const { user } = useSelector(store => store.auth);
-
-    const [filterJobs, setFilterJobs] = useState([]);
-
-    const [isFilterBoxOpen, setIsFilterBoxOpen] = useState(false);
-
-
-
-
-    useEffect(() => {
-
-        if (searchedQuery) {
-            const filteredJob = allJobs.filter((job) => {
-                return job?.title.toLowerCase().includes(searchedQuery.toLowerCase()) ||
-                    job?.description.toLowerCase().includes(searchedQuery.toLowerCase()) ||
-                    job?.location.toLowerCase().includes(searchedQuery.toLowerCase())
-                // job?.company.toLowerCase().includes(searchedQuery.toLowerCase())
-            })
-            setFilterJobs(filteredJob)
-            // dispatch(setSearchedQuery(""));
-
-
-        }
-        else {
-            setFilterJobs(allJobs)
-        }
-
-    }, [allJobs, searchedQuery])
-
-
-    useEffect(() => {
-        return () => {
-            dispatch(setSearchedQuery(""));
-            console.log("trr");
-
-        }
-    }, [dispatch])
-
-    return (
-        <>
-            <Navbar />
-            <div className='sm:px-[5%] max-sm:px-5 lg:px-[8%] mt-5'>
-                <div className=' sm:flex gap-5 mx-0 px-0 '>
-                    <div className='sm:min-w-[169px] max-sm:hidden'>
-                        <FilterCard />
-
-                    </div>
-
-
-                    <div className='sm:hidden'>
-                        <div className='text-right my-4' onClick={() => setIsFilterBoxOpen(!isFilterBoxOpen)}>
-                            <Button className=''>Filter</Button>
-                        </div>
-                        <motion.div
-                            initial={{ opacity: 0.2, y: 100 }}
-                            transition={{ duration: 1 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{}}
-                            className='mb-5'>
-                            {
-                                isFilterBoxOpen &&
-                                <>
-                                    <FilterCard />
-                                    <hr />
-                                </>
-
-                            }
-                        </motion.div>
-                    </div>
-
-
-
-
-                    <div className="w-full">
-                        {
-                            filterJobs.length <= 0 ? <span>No Jobs Found</span> :
-                                <div className=' h-[95vh] overflow-y-auto pb-5'>
-                                    <div className='max-sm: grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:m-4'>
-                                        {
-                                            filterJobs.map((job) => (
-                                                <motion.div
-                                                    initial={{ opacity: 0, x: 100 }}
-                                                    animate={{ opacity: 1, x: 0 }}
-                                                    exit={{ opacity: 0, x: -100 }}
-                                                    transition={{ duration: 0.3 }}
-                                                    key={job._id}>
-                                                    <Job job={job} />
-                                                </motion.div>
-                                            ))
-                                        }
-                                    </div>
-                                </div>
-
-                        }
-                    </div>
-
-                </div>
-
-
-
+import { Link, useSearchParams } from 'react-router-dom';
+import { Search, SlidersHorizontal, Sprout } from 'lucide-react';
+import { useJobsQuery } from '@/services/api';
+import Navbar from './shared/Navbar';
+import Footer from './shared/Footer';
+import Job from './Job';
+import FilterCard from './FilterCard';
+import Pagination from './Pagination';
+import QueryState from './QueryState';
+import EmptyState from './design/EmptyState';
+import { Button } from './ui/button';
+export default function Jobs() {
+  const [params, setParams] = useSearchParams();
+  const filters = Object.fromEntries(
+    [...params].filter(([key]) =>
+      ['keyword', 'location', 'category', 'minSalary', 'maxSalary', 'page'].includes(key),
+    ),
+  );
+  const query = useJobsQuery(filters);
+  function submit(event) {
+    event.preventDefault();
+    const next = new URLSearchParams();
+    for (const [key, value] of new FormData(event.currentTarget))
+      if (String(value).trim()) next.set(key, value);
+    setParams(next);
+  }
+  return (
+    <>
+      <Navbar />
+      <main>
+        <section className="browse-intro">
+          <div className="site-container browse-intro-inner">
+            <div>
+              <p className="eyebrow">GOOD THINGS ARE AHEAD</p>
+              <h1>
+                Find a job that
+                <br className="mobile-break" /> <em>feels like you.</em>
+              </h1>
+              <p>Your skills. Your ambitions. Your next chapter.</p>
             </div>
-
-
-
-            <Footer />
-        </>
-    )
+            <span className="browse-flower" aria-hidden="true">
+              ✳
+            </span>
+          </div>
+        </section>
+        <div className="site-container browse-body">
+          <form key={params.toString()} onSubmit={submit} className="browse-layout">
+            <div className="filter-column">
+              <FilterCard params={params} onChange={setParams} />
+              <div className="filter-tip">
+                <Sprout size={28} strokeWidth={1.4} />
+                <h3>
+                  Make a good
+                  <br />
+                  first impression.
+                </h3>
+                <p>Your next opportunity starts with a profile that feels like you.</p>
+                <Link className="text-link" to="/profile">
+                  Build your profile
+                </Link>
+              </div>
+            </div>
+            <section className="results-column">
+              <div className="results-search">
+                <label htmlFor="job-keyword" className="sr-only">
+                  Keyword
+                </label>
+                <Search size={21} aria-hidden="true" />
+                <input
+                  id="job-keyword"
+                  name="keyword"
+                  defaultValue={params.get('keyword') || ''}
+                  maxLength={100}
+                  placeholder="Job title, keyword, or your next big thing"
+                />
+                <Button type="submit">Search jobs</Button>
+              </div>
+              <div className="results-heading">
+                <h2>
+                  All opportunities <span>{query.data?.pagination.total ?? '…'}</span>
+                </h2>
+                <span>
+                  <SlidersHorizontal size={15} /> Curated by your filters
+                </span>
+              </div>
+              <QueryState query={query}>
+                {query.data?.jobs.length ? (
+                  <div className="results-grid">
+                    {query.data.jobs.map((job) => (
+                      <Job key={job._id} job={job} />
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState
+                    title="A little change could open a door."
+                    description="No matching jobs. Try adjusting your filters."
+                  />
+                )}
+              </QueryState>
+            </section>
+          </form>
+          <Pagination
+            pagination={query.data?.pagination}
+            onPage={(page) => setParams({ ...filters, page })}
+          />
+        </div>
+      </main>
+      <Footer />
+    </>
+  );
 }
-
-export default Jobs

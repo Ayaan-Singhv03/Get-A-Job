@@ -1,0 +1,37 @@
+name: Checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            Server/package-lock.json
+            Client/package-lock.json
+      - run: npm --prefix Server ci
+      - run: npm --prefix Client ci
+      - run: npm --prefix Server run lint
+      - run: npm --prefix Client run lint
+      - run: npm --prefix Server test
+      - run: npm --prefix Client run build
+      - run: npm --prefix Server audit --audit-level=moderate
+      - run: npm --prefix Client audit --audit-level=moderate
+      - run: npx playwright install --with-deps chromium
+        working-directory: Client
+      - run: npm run test:e2e
+        working-directory: Client
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: Client/test-results
+          retention-days: 7

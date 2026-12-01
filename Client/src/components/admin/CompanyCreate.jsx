@@ -1,71 +1,50 @@
-import React, { useState } from 'react'
-import Navbar from '../shared/Navbar'
-import { Label } from '../ui/label'
-import { Input } from '../ui/input'
-import { Button } from '../ui/button'
-import { useNavigate } from 'react-router-dom'
-import { COMPANY_API_END_POINT } from '@/utils/constant'
-import { useDispatch } from 'react-redux'
-import { toast } from 'sonner'
-import { setSingleCompany } from '@/redux/companySlice'
-import axios from 'axios'
-
-const CompanyCreate = () => {
-    
-
-    const navigate = useNavigate();
-    const dispatch = useDispatch();
-    const [companyName, setCompanyName] = useState("")
-
-    const registerNewCompany = async () => {
-        try {
-
-            const response = await axios.post(`${COMPANY_API_END_POINT}/register`, { companyName }, {
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                withCredentials: true
-            })
-
-            if (response.data.success) {
-                dispatch(setSingleCompany(response.data.company))
-                const companyId = response?.data?.company?._id;
-                toast.success(response.data.message);
-                navigate(`/admin/companies/${companyId}`)
-            }
-
-        } catch (error) {
-            console.log(error);
-            toast.error(error.response.data.message);
-        }
+import PageHeading from '../design/PageHeading';
+import Footer from '../shared/Footer';
+import { useNavigate, Link } from 'react-router-dom';
+import { useCreateCompanyMutation, errorMessage } from '@/services/api';
+import Navbar from '../shared/Navbar';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+export default function CompanyCreate() {
+  const [create, { isLoading, error }] = useCreateCompanyMutation();
+  const navigate = useNavigate();
+  async function submit(event) {
+    event.preventDefault();
+    try {
+      const result = await create({
+        companyName: new FormData(event.currentTarget).get('companyName'),
+      }).unwrap();
+      navigate(`/admin/companies/${result.company._id}`);
+    } catch {
+      /* Render error. */
     }
-
-    return (
-        <div>
-            <Navbar />
-
-            <div className='px-[5%]'>
-                <div className='my-10'>
-                    <h1 className='font-bold text-2xl'>Your Comapny Name</h1>
-                    <p className='text-gray-500'>Lorem ipsum dolor sit. What would you like to give a Comapny name . change later</p>
-                </div>
-
-                <Label>Company Name</Label>
-                <Input
-                    type="text"
-                    className="my-2 "
-                    placeholder="Jobhunt, Microsoft etc."
-                    onChange={(e) => setCompanyName(e.target.value)}
-                />
-                <div className='flex items-center gap-2 my-10'>
-                    <Button variant="outline" onClick={() => navigate("/admin/companies")} >Cancel</Button>
-                    <Button onClick={registerNewCompany}>Continue</Button>
-                </div>
-            </div>
-        </div>
-    )
+  }
+  return (
+    <>
+      <Navbar />
+      <main className="site-container form-page">
+        <PageHeading
+          eyebrow="GIVE YOUR COMPANY A HOME"
+          title="Big ideas start somewhere."
+          description="Let’s introduce the company behind your next great opportunity."
+        />
+        <section className="surface form-panel">
+          <form onSubmit={submit} className="space-y-4">
+            <label className="block">
+              Company name
+              <Input name="companyName" required maxLength={200} />
+            </label>
+            {error && <p role="alert">{errorMessage(error)}</p>}
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? 'Creating…' : 'Create company'}
+            </Button>
+            <Link className="ml-4 underline" to="/admin/companies">
+              Cancel
+            </Link>
+          </form>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
 }
-
-export default CompanyCreate
-
-

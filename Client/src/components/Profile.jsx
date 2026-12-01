@@ -1,120 +1,107 @@
-import React, { useState } from 'react'
+import { useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Mail, Phone, FileText, Pencil, Sprout, Check } from 'lucide-react';
+import { apiUrl } from '@/services/api';
 import Navbar from './shared/Navbar';
-import { Avatar, AvatarImage } from './ui/avatar';
-import { Button } from './ui/button';
-import { Contact, Mail, Pen } from 'lucide-react';
-import { Badge } from './ui/badge';
-import { Label } from './ui/label';
+import Footer from './shared/Footer';
 import AppliedJobTable from './AppliedJobTable';
 import UpdateProfileDialog from './UpdateProfileDialog';
-import { useSelector } from 'react-redux';
-import useGetAppliedJobs from '@/hooks/useGetAppliedJobs';
-import Footer from './shared/Footer';
-import { motion } from "framer-motion"
-const skills = ["HTML", "CSS", "JAVASCRIPT", "REACTJS"];
-
-
-function Profile() {
-
-    useGetAppliedJobs();
-
-    const [open, setOpen] = useState(false)
-    const { user } = useSelector(store => store.auth);
-
-    return (
-        <>
-            <Navbar />
-
-            <motion.div
-                initial={{ opacity: 0.2, y: 100 }}
-                transition={{ duration: 1 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{}}
-                className='w-full px-[6%] max-sm:px-[2%]'>
-                <div className=' bg-white border border-gray-200 rounded-2xl my-5 p-8 max-sm:p-4 '>
-                    <div className='flex justify-between'>
-                        <div className='flex items-center gap-4'>
-
-                            <Avatar className="cursor-pointer w-24 h-24 max-sm:w-8 max-sm:h-8">
-                                {
-                                    user?.profile?.profilePhoto
-                                        ?
-                                        <AvatarImage src={user?.profile?.profilePhoto} alt="profile" />
-                                        :
-                                        <AvatarImage src="https://github.com/shadcn.png" alt="profile" />
-                                }
-                            </Avatar>
-
-
-                            <div>
-                                <h1 className='font-bold text-xl max-sm:text-lg'>{user?.fullname}</h1>
-                                <p className='max-sm:text-sm text-muted-foreground'>{user?.profile?.bio}</p>
-                            </div>
-
-                        </div>
-                        <Button onClick={() => setOpen(true)} className="text-right max-sm:w-6 max-sm:h-6" variant="outline">
-                            <Pen />
-                        </Button>
-                    </div>
-
-                    <div className='my-5'>
-                        <div className='flex items-center gap-3 my-2'>
-                            <Mail />
-                            <span>{user?.email}</span>
-                        </div>
-                        <div className='flex items-center gap-3 my-2'>
-                            <Contact />
-                            <span>{user?.phoneNumber}</span>
-                        </div>
-
-
-                        <div className='my-5'>
-                            <h1 className='text-md font-bold mb-1'>Skills</h1>
-                            <div className='flex items-center gap-2 flex-wrap'>
-                                {
-                                    user?.profile?.skills.length !== 0
-                                        ?
-                                        user?.profile?.skills.map((item, index) => (
-                                            <Badge key={index} >{item}</Badge>
-                                        ))
-                                        :
-                                        <span>NA</span>
-                                }
-                            </div>
-                        </div>
-
-                        <div className='grid w-full items-center gap-1.5'>
-                            <Label className="text-md font-bold">Resume</Label>
-                            {
-                                user?.profile?.resume ? <a target='blank' href={user?.profile?.resume} className='text-blue-500 w-full hover:underline cursor-pointer'>{user?.profile?.resumeOriginalName}</a>
-                                    : <span>NA</span>
-                            }
-                        </div>
-
-                    </div>
-
+import PageHeading from './design/PageHeading';
+import { Button } from './ui/button';
+export default function Profile() {
+  const user = useSelector((state) => state.auth.user);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Navbar />
+      <main className="site-container profile-page">
+        <PageHeading
+          eyebrow="YOUR PERSONAL CORNER"
+          title="A little more you."
+          description="Your story, your skills, and everything that comes next."
+          action={
+            <Button variant="outline" onClick={() => setOpen(true)}>
+              <Pencil size={16} />
+              Edit profile
+            </Button>
+          }
+        />
+        <div className="profile-layout">
+          <aside>
+            <section className="surface profile-card">
+              <div className="profile-cover">
+                <span aria-hidden="true">✳</span>
+              </div>
+              <div className="profile-card-body">
+                <span className="profile-avatar">
+                  {user.profile.profilePhoto ? (
+                    <img src={user.profile.profilePhoto} alt="Your profile" />
+                  ) : (
+                    user.fullname.slice(0, 1)
+                  )}
+                </span>
+                <span className="profile-role">
+                  <Check size={13} /> Job seeker
+                </span>
+                <h2>{user.fullname}</h2>
+                <p className="profile-bio">
+                  {user.profile.bio ||
+                    'A story in the making. Add a short bio to introduce yourself.'}
+                </p>
+                <div className="profile-contacts">
+                  <p>
+                    <Mail size={16} />
+                    {user.email}
+                  </p>
+                  <p>
+                    <Phone size={16} />
+                    {user.phoneNumber}
+                  </p>
                 </div>
-
-
-            </motion.div>
-
-            <div className='bg-white rounded-2xl mx-[10%] max-sm:mx-[6%] mt-7 mb-14'>
-                <h1 className='font-bold text-lg my-5'>Applied Job</h1>
-                {/* table */}
-                <AppliedJobTable />
+                <h3>Your toolkit</h3>
+                <div className="skill-tags">
+                  {user.profile.skills.length ? (
+                    user.profile.skills.map((skill) => <span key={skill}>{skill}</span>)
+                  ) : (
+                    <p className="muted-copy">No skills added yet. What are you great at?</p>
+                  )}
+                </div>
+                <div className="resume-block">
+                  <span>
+                    <FileText size={21} />
+                  </span>
+                  <div>
+                    <h3>Your resume</h3>
+                    {user.profile.resumeOriginalName ? (
+                      <a target="_blank" rel="noreferrer" href={apiUrl('/user/resume')}>
+                        {user.profile.resumeOriginalName}
+                      </a>
+                    ) : (
+                      <p>No resume uploaded.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+            <div className="profile-nudge">
+              <Sprout size={27} />
+              <p>There’s no one else quite like you. Let your profile show it.</p>
             </div>
-
-
-            {/* update profile */}
-            <UpdateProfileDialog open={open} setOpen={setOpen} />
-
-            <Footer />
-
-
-
-        </>
-    )
+          </aside>
+          <section className="surface applications-panel">
+            <div className="panel-heading">
+              <div>
+                <p className="eyebrow">EVERY STEP COUNTS</p>
+                <h2>Your applications</h2>
+              </div>
+              <span className="soft-pill">Your journey, in view</span>
+            </div>
+            <AppliedJobTable />
+          </section>
+        </div>
+        <UpdateProfileDialog open={open} setOpen={setOpen} />
+      </main>
+      <Footer />
+    </>
+  );
 }
-
-export default Profile;
-

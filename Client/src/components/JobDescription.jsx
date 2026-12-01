@@ -1,115 +1,159 @@
-import React, { useEffect, useState } from 'react'
-import { Badge } from './ui/badge'
-import { Button } from './ui/button'
-import { useParams } from 'react-router-dom'
-import { useDispatch, useSelector } from 'react-redux'
-import axios from 'axios'
-import { APPLICANT_API_END_POINT, JOB_API_END_POINT } from '@/utils/constant'
-import { setSingleJob } from '@/redux/jobSlice'
-import { toast } from 'sonner'
-import Navbar from './shared/Navbar'
-
-const JobDescription = () => {
-
-  const dispatch = useDispatch();
-  const { singleJob } = useSelector(state => state.job)
-  const { user } = useSelector(state => state.auth)
-
-  const isInitiallyApplied = singleJob?.applications?.some(application => application.applicant === user?._id) || false;
-
-  const [isApplied, setIsApplied] = useState(isInitiallyApplied);
-
-  const params = useParams();
-  const jobId = params.id;
-
-
-  const applyJobHandler = async () => {
+import { createElement } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import {
+  MapPin,
+  BriefcaseBusiness,
+  CalendarDays,
+  Users,
+  Banknote,
+  Sprout,
+  CheckCircle2,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { errorMessage, useJobQuery, useApplyMutation } from '@/services/api';
+import Navbar from './shared/Navbar';
+import Footer from './shared/Footer';
+import QueryState from './QueryState';
+import { Button } from './ui/button';
+export default function JobDescription() {
+  const { id } = useParams();
+  const query = useJobQuery(id);
+  const [apply, { isLoading }] = useApplyMutation();
+  const user = useSelector((state) => state.auth.user);
+  const job = query.currentData?.job;
+  async function submit() {
     try {
-      const response = await axios.post(`${APPLICANT_API_END_POINT}/apply/${jobId}`, {}, {
-        withCredentials: true
-      })
-
-      if (response.data.success) {
-        setIsApplied(true); // local state update
-        const updatedSingleJob = { ...singleJob, applications: [...singleJob.applications, { applicant: user?._id }] }
-        // real time ui update
-        dispatch(setSingleJob(updatedSingleJob));
-        toast.success(response.data.message);
-      }
-
+      await apply(id).unwrap();
+      toast.success('Application submitted');
     } catch (error) {
-      console.log(error);
-      toast.error(error.response.data.message);
+      toast.error(errorMessage(error));
     }
   }
-
-  useEffect(() => {
-    const fetchSingleJobDescription = async () => {
-      try {
-        const response = await axios.get(`${JOB_API_END_POINT}/get/${jobId}`, {
-          withCredentials: true
-        });
-        if (response.data.success) {
-          dispatch(setSingleJob(response.data.job));
-          setIsApplied(response.data.job.applications.some(application => application.applicant === user?._id))
-        }
-      } catch (error) {
-        console.error(error);
-      }
-    }
-    fetchSingleJobDescription();
-  }, [jobId, dispatch, user?._id])
-
-
-
-
+  const applicationAction =
+    job &&
+    (!user ? (
+      <Link className="button-link" to="/login" state={{ from: `/description/${id}` }}>
+        Sign in to apply
+      </Link>
+    ) : (
+      user.role === 'student' && (
+        <Button className="apply-button" disabled={isLoading || job.hasApplied} onClick={submit}>
+          {job.hasApplied ? (
+            <>
+              <CheckCircle2 size={17} />
+              {`Applied (${job.applicationStatus})`}
+            </>
+          ) : isLoading ? (
+            'Applying…'
+          ) : (
+            'Apply now'
+          )}
+        </Button>
+      )
+    ));
   return (
-    <div>
+    <>
       <Navbar />
-      <div className='px-[6%] my-10'>
-
-
-        <div className='flex items-center justify-between'>
-          <div>
-            <h1 className='font-bold text-xl'>{singleJob?.title}</h1>
-            <div className='flex items-center gap-2 mt-4'>
-              <Badge className="text-blue-700 font-bold" variant="ghost">
-                {singleJob?.position} positions
-              </Badge>
-              <Badge className="text-[#F83002] font-bold" variant="ghost">
-                {singleJob?.jobType} position
-              </Badge>
-              <Badge className="text-[#7209b7] font-bold" variant="ghost">
-                {singleJob?.salary} LPA
-              </Badge>
-            </div>
-          </div>
-          <Button onClick={isApplied ? null : applyJobHandler} disabled={isApplied} className={`rounded-lg ${isApplied ? 'bg-gray-600 cursor-not-allowed' : 'bg-[#7209b7] hover:bg-[#5f08ad] cursor-pointer'} `}>
-            {
-              isApplied ? 'Applied' : 'Apply Now'
-            }
-          </Button>
-        </div>
-        <div className=''>
-          <h1 className='border-b-2 border-b-gray-300 font-medium py-4'>Job Description</h1>
-        </div>
-        <div className='my-4'>
-          <h1 className='font-bold my-1'>Role: <span className='pl-4 font-normal text-gray-800'>{singleJob?.title}</span></h1>
-          <h1 className='font-bold my-1'>Location: <span className='pl-4 font-normal text-gray-800'>{singleJob?.location}</span></h1>
-          <h1 className='font-bold my-1'>Description: <span className='pl-4 font-normal text-gray-800'> {singleJob?.description} </span></h1>
-          <h1 className='font-bold my-1'>Experience: <span className='pl-4 font-normal text-gray-800'>{singleJob?.experience} yrs</span></h1>
-          <h1 className='font-bold my-1'>Salary: <span className='pl-4 font-normal text-gray-800'>{singleJob?.salary} LPA</span></h1>
-          <h1 className='font-bold my-1'>Total Applicaants: <span className='pl-4 font-normal text-gray-800'>{singleJob?.applications?.length}</span></h1>
-          <h1 className='font-bold my-1'>Posted Date: <span className='pl-4 font-normal text-gray-800'>{singleJob?.createdAt.split("T")[0]}</span></h1>
-        </div>
-
-
-
-
-
-      </div>
-    </div>
-  )
+      <main className="site-container detail-page">
+        <Link className="breadcrumb" to="/jobs">
+          All opportunities
+        </Link>
+        <QueryState query={query}>
+          {job && (
+            <>
+              <header className="detail-heading">
+                <div className="detail-company">
+                  <span className="company-monogram large">
+                    {job.company?.logo ? (
+                      <img src={job.company.logo} alt={`${job.company.companyName} logo`} />
+                    ) : (
+                      job.company?.companyName?.slice(0, 1) || 'G'
+                    )}
+                  </span>
+                  <div>
+                    <p className="eyebrow">{job.company?.companyName}</p>
+                    <h1>{job.title}</h1>
+                    <div className="job-meta">
+                      <span>
+                        <MapPin size={16} />
+                        {job.location}
+                      </span>
+                      <span>
+                        <BriefcaseBusiness size={16} />
+                        {job.jobType}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div>{applicationAction}</div>
+              </header>
+              <div className="detail-layout">
+                <article className="surface detail-content">
+                  <p className="eyebrow">YOUR NEXT CHAPTER</p>
+                  <h2>A little about the role</h2>
+                  <p className="detail-description">{job.description}</p>
+                  <h2>What you’ll bring</h2>
+                  <ul className="requirements-list">
+                    {job.requirements.map((item) => (
+                      <li key={item}>
+                        <CheckCircle2 size={18} />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {job.company?.description && (
+                    <>
+                      <h2>Meet {job.company.companyName}</h2>
+                      <p className="detail-description">{job.company.description}</p>
+                    </>
+                  )}
+                </article>
+                <aside className="detail-sidebar">
+                  <section className="surface job-overview">
+                    <h2>The details, at a glance.</h2>
+                    <dl>
+                      {[
+                        [Banknote, 'Salary', `₹${job.salary} LPA`],
+                        [BriefcaseBusiness, 'Experience', `${job.experienceLevel} years`],
+                        [Users, 'Open positions', job.position],
+                        [Users, 'Applications', job.applicationCount],
+                        [
+                          CalendarDays,
+                          'Posted',
+                          new Date(job.createdAt).toLocaleDateString(undefined, {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          }),
+                        ],
+                      ].map(([Icon, label, value]) => (
+                        <div key={label}>
+                          <span>{createElement(Icon, { size: 18 })}</span>
+                          <div>
+                            <dt>{label}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                  <div className="detail-encouragement">
+                    <Sprout size={32} strokeWidth={1.3} />
+                    <h3>
+                      You don’t have to have
+                      <br />
+                      it all figured out.
+                    </h3>
+                    <p>The right next step is a good place to start.</p>
+                  </div>
+                </aside>
+              </div>
+            </>
+          )}
+        </QueryState>
+      </main>
+      <Footer />
+    </>
+  );
 }
-
-export default JobDescription

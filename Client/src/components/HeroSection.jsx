@@ -1,67 +1,150 @@
-import React, { useState } from 'react'
-import { Input } from './ui/input'
-import { Search } from 'lucide-react'
-import { Button } from './ui/button'
-import { useDispatch } from 'react-redux';
-import { setSearchedQuery } from '@/redux/jobSlice';
-import { useNavigate } from 'react-router-dom';
-import { motion } from "framer-motion"
-
-function HeroSection() {
-
-    const [query, setQuery] = useState("");
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
-
-    const searchJobHandler = () => {
-        dispatch(setSearchedQuery(query));
-        navigate("/browse");
-    }
-
-    return (
-        <motion.div
-            initial={{ opacity: 0.2, y: 100 }}
-            transition={{ duration: 1 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{}}
-            className='text-center'
-        >
-            <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2, duration: 0.8 }}
-                className='flex flex-col gap-5 my-10'>
-                <span className='mx-auto px-4 py-2 rounded-full bg-gray-100 text-[#F83002] font-medium'>No. 1 Job Hunt Website</span>
-                {/* <p>/ your dream job today!</p> */}
-
-                <motion.h1
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.4, duration: 2 }}
-                    className='sm:text-4xl lg:text-5xl font-bold'>Search, Apply & <br /> Get Your <span className='text-[#6A38C2] hover:text-[#6c38c0eb] cursor-pointer' onClick={() => navigate("/browse")} >Dream Jobs</span></motion.h1>
-                <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.6, duration: 0.8 }}
-                    className='px-3 text-gray-700'>Lorem ipsum dolor sit amet consectetur, adipisicing elit. Accusantium harum officiis id at impedit.</motion.p>
-                <div className='flex sm:w-[40%] shadow-lg border border-gray-200 pl-3 rounded-full items-center gap-4 mx-auto'>
-                    <input type="text"
-                        placeholder='Find your dream jobs'
-                        className='outline-none border-none w-full'
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                    />
-                    <Button onClick={searchJobHandler} className='rounded-r-full bg-[#6A38C2] cursor-pointer'>
-                        <Search
-                            className='h-5 w-5'
-                        />
-                    </Button>
-                </div>
-            </motion.div>
-
-
-        </motion.div>
-    )
+import { useNavigate, Link } from 'react-router-dom';
+import {
+  Search,
+  MapPin,
+  BriefcaseBusiness,
+  Sparkles,
+  Check,
+  Layers3,
+  Code2,
+  Sprout,
+} from 'lucide-react';
+export default function HeroSection() {
+  const navigate = useNavigate();
+  return (
+    <section className="hero-section">
+      <div className="site-container hero-layout">
+        <div className="hero-copy">
+          <p className="eyebrow">
+            <span className="tiny-sun" aria-hidden="true">
+              ✳
+            </span>{' '}
+            YOUR NEXT CHAPTER STARTS HERE
+          </p>
+          <h1>
+            Good work.
+            <br />
+            Great <em>possibilities.</em>
+          </h1>
+          <p className="hero-description">
+            Find a role that feels like you.
+            <br className="desktop-break" /> Connect with companies ready for what you bring.
+          </p>
+          <form
+            className="hero-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              const params = new URLSearchParams();
+              for (const key of ['keyword', 'location'])
+                if (String(data.get(key) || '').trim()) params.set(key, data.get(key));
+              navigate(`/jobs?${params}`);
+            }}
+          >
+            <label>
+              <Search size={20} aria-hidden="true" />
+              <span className="sr-only">Search jobs</span>
+              <input name="keyword" placeholder="Job title or keyword" maxLength={100} />
+            </label>
+            <label className="hero-location">
+              <MapPin size={19} aria-hidden="true" />
+              <span className="sr-only">Location</span>
+              <input name="location" placeholder="City or remote" maxLength={100} />
+            </label>
+            <button type="submit" className="button-link">
+              Find my next
+            </button>
+          </form>
+          <div className="popular-searches">
+            <span>Popular searches</span>
+            {['Frontend', 'Design', 'Remote'].map((value, index) => (
+              <Link
+                key={value}
+                to={`/jobs?${new URLSearchParams({ [index === 2 ? 'location' : 'category']: value })}`}
+              >
+                {value}
+              </Link>
+            ))}
+          </div>
+        </div>
+        <div className="hero-art" aria-hidden="true">
+          <div className="orbit orbit-one" />
+          <div className="orbit orbit-two" />
+          <span className="art-star art-star-one">✳</span>
+          <span className="art-star art-star-two">✳</span>
+          <div className="opportunity-window">
+            <div className="window-top">
+              <span />
+              <span />
+              <span />
+              <small>A little ambition. A big next step.</small>
+            </div>
+            <div className="window-content">
+              <span className="art-eyebrow">MADE FOR YOUR NEXT MOVE</span>
+              <div className="art-headline">
+                Find your
+                <br />
+                <span>kind of work.</span>
+              </div>
+              <div className="art-icon-grid">
+                <span>
+                  <Code2 size={29} />
+                </span>
+                <span>
+                  <Layers3 size={29} />
+                </span>
+                <span>
+                  <BriefcaseBusiness size={29} />
+                </span>
+              </div>
+              <div className="art-path">
+                <span />
+                <span />
+                <span />
+              </div>
+              <div className="art-bottom">
+                <Sprout size={28} />
+                <span>
+                  Room to grow.
+                  <br />
+                  <strong>Space to be you.</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="floating-note note-top">
+            <span className="note-icon">
+              <Sparkles size={19} />
+            </span>
+            <div>
+              Your next big thing<small>Starts with one small step</small>
+            </div>
+          </div>
+          <div className="floating-note note-bottom">
+            <span className="note-check">
+              <Check size={19} />
+            </span>
+            <div>
+              New chapter unlocked<small>More possibility. Less guesswork.</small>
+            </div>
+          </div>
+          <span className="art-caption">THE FUTURE LOOKS LIKE YOU.</span>
+        </div>
+      </div>
+      <div className="site-container hero-bottom">
+        <span>For the curious. The builders. The next generation.</span>
+        <div>
+          <span>
+            <Code2 size={17} /> Technology
+          </span>
+          <span>
+            <Layers3 size={17} /> Design
+          </span>
+          <span>
+            <BriefcaseBusiness size={17} /> Business
+          </span>
+        </div>
+      </div>
+    </section>
+  );
 }
-
-export default HeroSection

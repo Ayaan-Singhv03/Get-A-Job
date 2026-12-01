@@ -1,15 +1,16 @@
-import express from "express";
-import { getCompanyDetailsById, getCompanyDetailsByUser, registerCompany, updateCompany } from "../controllers/company.controllers.js";
-import authUser from "../middlewares/authUser.js";
-import { singleUpload } from "../middlewares/multer.js";
-
-const companyRouter = express.Router()
-
-companyRouter.post("/register", authUser, registerCompany);
-companyRouter.get("/get", authUser, getCompanyDetailsByUser);
-companyRouter.get("/get/:id", authUser, getCompanyDetailsById);
-companyRouter.post("/update/:id", authUser, singleUpload, updateCompany);
-
-
-export default companyRouter;
-
+import { Router } from 'express';
+import {
+  registerCompany,
+  getCompanyDetailsByUser,
+  getCompanyDetailsById,
+  updateCompany,
+} from '../controllers/company.controllers.js';
+import authUser, { requireRole } from '../middlewares/authUser.js';
+import { singleUpload, validateFile } from '../middlewares/multer.js';
+const router = Router();
+router.use(authUser, requireRole('recruiter'));
+router.post('/register', registerCompany);
+router.get('/get', getCompanyDetailsByUser);
+router.get('/get/:id', getCompanyDetailsById);
+router.post('/update/:id', singleUpload, validateFile('image'), updateCompany);
+export default router;

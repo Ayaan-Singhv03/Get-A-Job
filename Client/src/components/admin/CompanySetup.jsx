@@ -1,174 +1,82 @@
-import React, { useEffect, useState } from 'react'
+import PageHeading from '../design/PageHeading';
+import Footer from '../shared/Footer';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useCompanyQuery, useUpdateCompanyMutation, errorMessage } from '@/services/api';
 import Navbar from '../shared/Navbar';
-import { Button } from '../ui/button';
-import { ArrowLeft, Loader2 } from 'lucide-react';
-import { Label } from '../ui/label';
+import QueryState from '../QueryState';
 import { Input } from '../ui/input';
-import axios from 'axios';
-import { COMPANY_API_END_POINT } from '@/utils/constant';
-import { useNavigate, useParams } from 'react-router-dom';
-import { toast } from 'sonner';
-import { useDispatch, useSelector } from 'react-redux';
-import useGetCompanyById from '@/hooks/useGetCompanyById';
-
-const CompanySetup = () => {
-
-    const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
-    const dispatch = useDispatch();
-
-    const params = useParams();
-    const companyId = params.id;
-
-
-    useGetCompanyById(companyId);
-
-    const { singleCompany } = useSelector(store => store.company);
-
-
-    const [input, setInput] = useState({
-        companyName: "",
-        description: "",
-        website: "",
-        location: "",
-        file: null
-    })
-
-    const changeEventHandler = (e) => {
-        setInput({ ...input, [e.target.name]: e.target.value })
+import { Button } from '../ui/button';
+export default function CompanySetup() {
+  const { id } = useParams();
+  const query = useCompanyQuery(id);
+  const [update, { isLoading, error }] = useUpdateCompanyMutation();
+  const navigate = useNavigate();
+  async function submit(event) {
+    event.preventDefault();
+    const body = new FormData(event.currentTarget);
+    if (!body.get('file')?.size) body.delete('file');
+    try {
+      await update({ id, body }).unwrap();
+      navigate('/admin/companies');
+    } catch {
+      /* Render error. */
     }
-
-
-    const changeFileHandler = (e) => {
-        setInput({ ...input, file: e.target.files?.[0] })
-    }
-
-
-    const submitHandler = async (e) => {
-        e.preventDefault()
-        try {
-            setLoading(true)
-            const formData = new FormData();
-            formData.append('companyName', input.companyName);
-            formData.append('description', input.description);
-            formData.append('website', input.website);
-            formData.append('location', input.location);
-            if (input.file) {
-                formData.append('file', input.file);
-            }
-
-            const response = await axios.post(`${COMPANY_API_END_POINT}/update/${companyId}`,
-                formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
-                withCredentials: true,
-            })
-
-            if (response.data.success) {
-                navigate("/admin/companies");
-
-
-
-
-                toast.success(response.data.message);
-            }
-
-        } catch (error) {
-            console.log(error)
-            toast.error(error.response.data.message);
-        } finally {
-            setLoading(false)
-        }
-    }
-
-
-    useEffect(() => {
-        setInput({
-            companyName: singleCompany?.companyName || "",
-            description: singleCompany?.description || "",
-            website: singleCompany?.website || "",
-            location: singleCompany?.location || "",
-            file: singleCompany?.file || null,
-        })
-    }, [singleCompany, companyId])
-
-
-    return (
-        <div>
-            <Navbar />
-
-            <div className='px-[5%] my-10  '>
-                <form onSubmit={submitHandler} className='flex flex-col items-center gap-4'>
-                    <div className='flex gap-5 items-center'>
-                        <Button onClick={() => navigate("/admin/companies")} type="button" variant="outline" className="flex items-center gap-2 text-gray-500 font-semibold cursor-pointer">
-                            <ArrowLeft />
-                            <span>Back</span>
-                        </Button>
-                        <h1 className='font-bold text-xl'>Company Setup</h1>
-                    </div>
-                    <div className='grid max-sm:grid-cols-1 grid-cols-2 gap-4'>
-                        <div>
-                            <Label>Company Name</Label>
-                            <Input
-                                type="text"
-                                name="companyName"
-                                value={input.companyName}
-                                onChange={changeEventHandler}
-                            />
-                        </div>
-                        <div>
-                            <Label>Description</Label>
-                            <Input
-                                type="text"
-                                name="description"
-                                value={input.description}
-                                onChange={changeEventHandler}
-                            />
-                        </div>
-                        <div>
-                            <Label>Website</Label>
-                            <Input
-                                type="text"
-                                name="website"
-                                value={input.website}
-                                onChange={changeEventHandler}
-                            />
-                        </div>
-                        <div>
-                            <Label>Loaction</Label>
-                            <Input
-                                type="text"
-                                name="location"
-                                value={input.location}
-                                onChange={changeEventHandler}
-                            />
-                        </div>
-                        <div>
-                            <Label>Company Logo</Label>
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                onChange={changeFileHandler}
-                            />
-                        </div>
-                    </div>
-
-
-
-                    {
-                        loading ? <Button className="my-4 w-[40%]"><Loader2 className='mr-2 h-4 w-4 animate-spin ' /> Please wait</Button>
-                            :
-                            <Button type="submit" className="w-[40%] my-4">Update</Button>
-                    }
-
-                </form>
-
-            </div>
-
-
-        </div>
-    )
+  }
+  const company = query.currentData?.company;
+  return (
+    <>
+      <Navbar />
+      <main className="site-container form-page">
+        <Link className="underline" to="/admin/companies">
+          Back to companies
+        </Link>
+        <PageHeading
+          eyebrow="MAKE A GOOD FIRST IMPRESSION"
+          title="Tell your company’s story."
+          description="Help the right people see what makes your team, yours."
+        />
+        <section className="surface form-panel">
+          <QueryState query={query}>
+            {company && (
+              <form key={company._id} onSubmit={submit} className="space-y-4">
+                {[
+                  ['companyName', 'Company name', 'text'],
+                  ['description', 'Description', 'text'],
+                  ['website', 'Website', 'url'],
+                  ['location', 'Location', 'text'],
+                ].map(([name, label, type]) => (
+                  <label className="block" key={name}>
+                    {label}
+                    <Input
+                      name={name}
+                      type={type}
+                      defaultValue={company[name] || ''}
+                      required={name === 'companyName'}
+                      maxLength={name === 'description' ? 5000 : name === 'website' ? 2000 : 200}
+                    />
+                  </label>
+                ))}
+                {company.logo && (
+                  <img
+                    src={company.logo}
+                    alt={`${company.companyName} logo`}
+                    className="h-16 w-16 object-contain"
+                  />
+                )}
+                <label className="block">
+                  Replace logo (JPG, PNG, WebP; up to 5 MB)
+                  <Input name="file" type="file" accept="image/jpeg,image/png,image/webp" />
+                </label>
+                {error && <p role="alert">{errorMessage(error)}</p>}
+                <Button type="submit" disabled={isLoading}>
+                  {isLoading ? 'Saving…' : 'Save company'}
+                </Button>
+              </form>
+            )}
+          </QueryState>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
 }
-
-export default CompanySetup;

@@ -1,77 +1,46 @@
-import React, { useEffect, useState } from 'react'
-import { RadioGroup, RadioGroupItem } from './ui/radio-group'
-import { Label } from './ui/label'
-import { useDispatch } from 'react-redux'
-import { setSearchedQuery } from '@/redux/jobSlice'
-import useGetAllJobs from '@/hooks/useGetAllJobs'
-
-// location
-// salary
-// job types
-
-const filterData = [
-    {
-        filterType: "Location",
-        array: ["Delhi NCR", "Bengluru", "Mumbai", "Hyderabad", "Ranchi", "Patna"]
-    },
-    {
-        filterType: "Industry",
-        array: ["Frontend Developer", "Backend Developer", "Full Stack Developer", "Data Scientist", "Machine Learning"]
-    },
-    {
-        filterType: "Salary",
-        array: ["6-10 LPA", "10-40 LPA", "40-100 LPA" ,"100+"]
-    }
-]
-
-
-const FilterCard = () => {
-    useGetAllJobs()
-
-    const [selectedValue, setSelectedValue] = useState("");
-    const dispatch = useDispatch();
-
-    const changeHandler = (value) => {
-        setSelectedValue(value);
-    }
-
-
-    useEffect(() => {
-        // console.log(selectedValue);
-        dispatch(setSearchedQuery(selectedValue))
-    }, [selectedValue])
-
-    return (
-        <div className='w-full bg-white py-3 rounded-md'>
-            <h1 className='font-bold text-lg'>Filter Jobs</h1>
-            <hr className='mt-3' />
-
-            <RadioGroup value={selectedValue} onValueChange={changeHandler}>
-                {
-                    filterData.map((data, index) => (
-                        <div key={index}>
-                            <h1 className='font-bold text-lg'>{data.filterType}</h1>
-                            {
-                                data.array.map((item, idx) => {
-                                    const itemId = `r${index - idx}`
-                                    return (
-                                        <div className='flex items-center spac-x-2 gap-1 my-2' key={idx}>
-                                            <RadioGroupItem value={item} id={itemId} />
-                                            <Label className="text-base/5" htmlFor={itemId}>{item}</Label>
-                                        </div>
-                                    )
-
-                                })
-                            }
-                        </div>
-                    ))
-                }
-            </RadioGroup>
-
-
-
-        </div>
-    )
+import { SlidersHorizontal } from 'lucide-react';
+export default function FilterCard({ params, onChange }) {
+  return (
+    <aside className="filter-card">
+      <div className="filter-card-heading">
+        <h2>
+          <SlidersHorizontal size={17} /> Your preferences
+        </h2>
+        <span className="filter-count">
+          {
+            ['location', 'category', 'minSalary', 'maxSalary'].filter((key) => params.get(key))
+              .length
+          }
+        </span>
+      </div>
+      <div className="filter-fields">
+        {[
+          ['location', 'Location', 'text', 'Anywhere works'],
+          ['category', 'Role or category', 'text', 'Your kind of work'],
+          ['minSalary', 'Minimum salary (LPA)', 'number', 'From'],
+          ['maxSalary', 'Maximum salary (LPA)', 'number', 'Up to'],
+        ].map(([name, label, type, placeholder]) => (
+          <label key={name}>
+            {label}
+            <input
+              type={type}
+              min={type === 'number' ? 0 : undefined}
+              max={type === 'number' ? 1000000 : undefined}
+              maxLength={100}
+              name={name}
+              placeholder={placeholder}
+              defaultValue={params.get(name) || ''}
+            />
+          </label>
+        ))}
+      </div>
+      <button
+        className="clear-filters"
+        type="button"
+        onClick={() => onChange(new URLSearchParams())}
+      >
+        Clear filters
+      </button>
+    </aside>
+  );
 }
-
-export default FilterCard

@@ -1,58 +1,41 @@
-import React, { useState } from 'react'
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel'
-import { Button } from './ui/button'
-import { useDispatch } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
-import { setSearchedQuery } from '@/redux/jobSlice'
-import { motion } from "framer-motion"
-
-
-const category = [
-    "Frontend Developer",
-    "Backend Developer",
-    "Data Science",
-    "Graphic Designer",
-    "Full Stack Developer",
-    "DevOps Engineer",
-    "Cyber Security ",
-]
-
-function CategoryCarousel() {
-
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
-
-
-    const searchJobHandler = (query) => {
-        dispatch(setSearchedQuery(query));
-        navigate("/browse");
-    }
-
-
-    return (
-        <motion.div
-        initial={{ opacity: 0.2, y: 100 }}
-        transition={{ duration: 1 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{}}
-        >
-            <Carousel className="w-full max-sm:max-w-[234px] sm:max-w-xl mx-auto my-10">
-                <CarouselContent>
-                    {
-                        category.map((cat, index) => (
-                            <CarouselItem key={index} className="basis-[60%] sm:basis-1/2 md:basis-1/3 lg:basis-1/4 ">
-                                <Button onClick={() => searchJobHandler(cat)} variant="outline" className="rounded-full cursor-pointer hover:scale-105 duration-600 transition-all">
-                                    {cat}
-                                </Button>
-                            </CarouselItem>
-                        ))
-                    }
-                </CarouselContent>
-                <CarouselPrevious />
-                <CarouselNext />
-            </Carousel>
-        </motion.div>
-    )
+import { createElement } from 'react';
+import { Link } from 'react-router-dom';
+import { Code2, Database, Palette, Layers3, Terminal, LineChart } from 'lucide-react';
+const categories = [
+  ['Frontend Developer', 'Frontend', Code2, 'peach'],
+  ['Backend Developer', 'Backend', Terminal, 'lilac'],
+  ['Data', 'Data & analytics', LineChart, 'yellow'],
+  ['Full Stack Developer', 'Full stack', Layers3, 'mint'],
+  ['DevOps Engineer', 'Cloud & DevOps', Database, 'blue'],
+  ['Designer', 'Design & creative', Palette, 'rose'],
+];
+export default function CategoryCarousel() {
+  return (
+    <section className="site-container category-section">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">A WORLD OF WAYS TO WORK</p>
+          <h2>Find your kind of thing.</h2>
+        </div>
+        <Link to="/jobs" className="text-link">
+          Explore all opportunities
+        </Link>
+      </div>
+      <nav aria-label="Job categories" className="category-grid">
+        {categories.map(([category, label, Icon, color]) => (
+          <Link
+            key={category}
+            to={`/jobs?${new URLSearchParams({ category })}`}
+            className="category-card"
+          >
+            <span className={`category-icon ${color}`}>
+              {createElement(Icon, { size: 23, strokeWidth: 1.6 })}
+            </span>
+            <span>{label}</span>
+            <small>Explore roles</small>
+          </Link>
+        ))}
+      </nav>
+    </section>
+  );
 }
-
-export default CategoryCarousel

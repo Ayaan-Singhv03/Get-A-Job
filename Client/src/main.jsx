@@ -1,23 +1,21 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.jsx'
-import { Toaster } from './components/ui/sonner'
-import { Provider } from 'react-redux'
-import store from './redux/store'
-import { persistStore } from 'redux-persist'
-import { PersistGate } from 'redux-persist/integration/react'
-
-const persistor = persistStore(store)
-
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Provider } from 'react-redux';
+import { Toaster } from 'sonner';
+import './index.css';
+import App from './App';
+import store from './redux/store';
+// Remove private records persisted by versions before session-based authentication.
+try {
+  localStorage.removeItem('persist:root');
+} catch {
+  /* Storage may be unavailable. */
+}
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
-      <PersistGate loading={null} persistor={persistor}>
-        <App />
-      </PersistGate>
+      <App />
+      <Toaster richColors />
     </Provider>
-    <Toaster />
   </StrictMode>,
-)
-
+);

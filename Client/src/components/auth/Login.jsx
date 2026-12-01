@@ -1,135 +1,81 @@
-import React, { useEffect, useState } from 'react'
-import Navbar from '../shared/Navbar'
-import { Label } from '../ui/label'
-import { Input } from '../ui/input'
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group'
-import { Button } from '../ui/button'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import { USER_API_END_POINT } from '@/utils/constant'
-import { toast } from 'sonner'
-import { useDispatch, useSelector } from 'react-redux'
-import { setLoading, setUser } from '@/redux/authSlice'
-import { Loader2 } from 'lucide-react'
-
-const Login = () => {
-  const navigate = useNavigate()
-  const dispatch = useDispatch()
-
-  const { loading, user } = useSelector(store => store.auth)
-
-  const [input, setInput] = useState({
-    email: "",
-    password: "",
-    role: "",
-  })
-
-  const changeEventHandler = (e) => {
-    setInput({ ...input, [e.target.name]: e.target.value });
-  }
-
-
-
-  const submitHandler = async (e) => {
-    e.preventDefault()
+import { useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { api, errorMessage, useLoginMutation, useAuthConfigQuery } from '@/services/api';
+import { setUser } from '@/redux/authSlice';
+import AuthLayout from '../design/AuthLayout';
+import AuthNotice from './AuthNotice';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+export default function Login() {
+  const config = useAuthConfigQuery();
+  const [input, setInput] = useState({ email: '', password: '' });
+  const [login, { isLoading, error }] = useLoginMutation();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const user = useSelector((state) => state.auth.user);
+  if (user) return <Navigate to={user.role === 'recruiter' ? '/admin/jobs' : '/jobs'} replace />;
+  async function submit(event) {
+    event.preventDefault();
     try {
-      dispatch(setLoading(true));
-      const response = await axios.post(`${USER_API_END_POINT}/login`, input, {
-        headers: {
-          "Content-Type": "application/json"
-        },
-        withCredentials: true,
+      const result = await login(input).unwrap();
+      dispatch(api.util.resetApiState());
+      dispatch(setUser(result.user));
+      const from = location.state?.from;
+      const allowed =
+        typeof from === 'string' &&
+        from.startsWith('/') &&
+        !from.startsWith('//') &&
+        !['/login', '/signup'].includes(from);
+      navigate(allowed ? from : result.user.role === 'recruiter' ? '/admin/jobs' : '/jobs', {
+        replace: true,
       });
-      if (response.data.success) {
-        dispatch(setUser(response.data.user));
-        navigate("/");
-        toast.success(response.data.message);
-      }
-
-    } catch (error) {
-      console.log(error.message);
-      toast.error(error.response.data.message)
-    } finally {
-      dispatch(setLoading(false));
+    } catch {
+      /* Render the mutation error below. */
     }
   }
-
-  useEffect(() => {
-    if (user) {
-      navigate('/')
-    }
-  }, [])
-
-
-
-
   return (
-    <div>
-      <Navbar />
-      <div className='flex items-center justify-center max-sm:mx-5 mx-auto' >
-        <form onSubmit={submitHandler} className='w-full sm:w-1/2 border border-gray-200 rounded-md p-4 my-10'>
-          <h1 className='font-bold text-xl mb-5'>Login</h1>
-
-          <div className='my-2'>
-            <Label>Email</Label>
-            <Input
-              type="email"
-              value={input.email}
-              name="email"
-              onChange={changeEventHandler}
-              placeholder="john.doe@gmail.com"
-            />
-          </div>
-
-          <div className='my-2'>
-            <Label>Password</Label>
-            <Input
-              type="password"
-              value={input.password}
-              name="password"
-              onChange={changeEventHandler}
-              placeholder="12345678"
-            />
-          </div>
-
-          <div className='flex items-center justify-between'>
-            <RadioGroup className="flex items-center gap-4 my-5">
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="radio"
-                  name="role"
-                  value="student"
-                  checked={input.role === "student"}
-                  onChange={changeEventHandler}
-                  className="cursor-pointer"
-                />
-                <Label htmlFor="r1">Student</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="radio"
-                  name="role"
-                  value="recruiter"
-                  checked={input.role === "recruiter"}
-                  onChange={changeEventHandler}
-                  className="cursor-pointer"
-                />
-                <Label htmlFor="r2">Recruiter</Label>
-              </div>
-            </RadioGroup>
-
-          </div>
-          {
-            loading ? <Button className="my-4 w-full"><Loader2 className='mr-2 h-4 w-4 animate-spin ' /> Please wait</Button>
-              :
-              <Button type="submit" className="w-full my-4">Login</Button>
-          }
-
-          <span className='text-sm'>Don't have an account? <Link to="/signup" className='text-blue-600'>Signup</Link></span>
-        </form>
-      </div>
-    </div>
-  )
+    <AuthLayout>
+      <h1>Welcome back.</h1>
+      <p className="auth-description">Good to see you. Let’s pick up where you left off.</p>
+      <AuthNotice query={config} />
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block">
+          Email
+          <Input
+            autoComplete="email"
+            type="email"
+            required
+            value={input.email}
+            onChange={(e) => setInput({ ...input, email: e.target.value })}
+          />
+        </label>
+        <label className="block">
+          Password
+          <Input
+            autoComplete="current-password"
+            type="password"
+            required
+            value={input.password}
+            onChange={(e) => setInput({ ...input, password: e.target.value })}
+          />
+        </label>
+        <div className="auth-assistance">
+          <Link to="/auth/forgot-password">Forgot password?</Link>
+          <Link to="/auth/resend">Resend confirmation</Link>
+        </div>
+        {error && <p role="alert">{errorMessage(error)}</p>}
+        <Button type="submit" disabled={isLoading || !config.data?.configured}>
+          {isLoading ? 'Signing in…' : 'Login'}
+        </Button>
+        <p>
+          New here?{' '}
+          <Link className="underline" to="/signup">
+            Create an account
+          </Link>
+        </p>
+      </form>
+    </AuthLayout>
+  );
 }
-
-export default Login

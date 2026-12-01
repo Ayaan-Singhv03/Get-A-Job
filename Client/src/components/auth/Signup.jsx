@@ -1,181 +1,119 @@
-import React, { useEffect, useState } from 'react'
-import Navbar from '../shared/Navbar'
-import { Label } from '../ui/label'
-import { Input } from '../ui/input'
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group'
-import { Button } from '../ui/button'
-import { Link, useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import { USER_API_END_POINT } from '@/utils/constant'
-import { toast } from 'sonner'
-import { useDispatch, useSelector } from 'react-redux'
-import { setLoading } from '@/redux/authSlice'
-import store from '@/redux/store'
-import { Loader2 } from 'lucide-react'
-
-const Signup = () => {
-
-  const navigate = useNavigate()
-  const dispatch = useDispatch()
-
-  const { loading, user } = useSelector(store => store.auth);
-
+import { useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { MailCheck } from 'lucide-react';
+import { api, errorMessage, useSignupMutation, useAuthConfigQuery } from '@/services/api';
+import { setUser } from '@/redux/authSlice';
+import AuthLayout from '../design/AuthLayout';
+import AuthNotice from './AuthNotice';
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
+export default function Signup() {
+  const [signup, { isLoading, error }] = useSignupMutation();
   const [input, setInput] = useState({
-    fullname: "",
-    email: "",
-    password: "",
-    phoneNumber: "",
-    role: "",
-    file: "",
-  })
-
-  const changeEventHandler = (e) => {
-    setInput({ ...input, [e.target.name]: e.target.value });
-  }
-
-  const changeFileHandler = (e) => {
-    setInput({ ...input, file: e.target.files?.[0] });
-  }
-
-
-  const submitHandler = async (e) => {
-    e.preventDefault()
-
-
-    const formData = new FormData()
-    formData.append("fullname", input.fullname);
-    formData.append("email", input.email);
-    formData.append("password", input.password);
-    formData.append("phoneNumber", input.phoneNumber);
-    formData.append("role", input.role);
-    if (input.file) {
-      formData.append("file", input.file);
-    }
-
+    fullname: '',
+    email: '',
+    phoneNumber: '',
+    password: '',
+    role: 'student',
+  });
+  const [sent, setSent] = useState(false);
+  const config = useAuthConfigQuery();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const user = useSelector((state) => state.auth.user);
+  if (user) return <Navigate to={user.role === 'recruiter' ? '/admin/jobs' : '/jobs'} replace />;
+  async function submit(event) {
+    event.preventDefault();
     try {
-      dispatch(setLoading(true))
-
-      const response = await axios.post(`${USER_API_END_POINT}/register`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data"
-        },
-        withCredentials: true,
-      });
-      if (response.data.success) {
-        console.log("rt");
-        navigate("/login");
-        toast.success(response.data.message);
+      const result = await signup(input).unwrap();
+      if (result.verificationRequired) {
+        setSent(true);
+      } else {
+        dispatch(api.util.resetApiState());
+        dispatch(setUser(result.user));
+        navigate(result.user.role === 'recruiter' ? '/admin/jobs' : '/jobs', { replace: true });
       }
-
-    } catch (error) {
-      console.log(error.message);
-      toast.error(error.response.data.message)
-    } finally {
-      dispatch(setLoading(false));
+    } catch {
+      /* Render provider error. */
     }
   }
-
-
-  useEffect(() => {
-    if (user) {
-      navigate("/");
-    }
-  }, [])
-
-
+  if (sent)
+    return (
+      <AuthLayout signup>
+        <span className="auth-success-icon">
+          <MailCheck size={30} />
+        </span>
+        <h1>Check your inbox.</h1>
+        <p className="auth-description">
+          If this email can be registered, we’ve sent a confirmation link to{' '}
+          <strong>{input.email}</strong>. Open it to finish setting up your account.
+        </p>
+        <p className="auth-help-copy">
+          Already have an account? Sign in or request a password reset instead. Check spam if you
+          don’t see the email.
+        </p>
+        <Link className="button-link" to={`/auth/resend?email=${encodeURIComponent(input.email)}`}>
+          Resend confirmation
+        </Link>
+        <p className="auth-back-link">
+          <Link to="/login">Back to login</Link>
+        </p>
+      </AuthLayout>
+    );
   return (
-    <div>
-      <Navbar />
-      <div className='flex items-center justify-center max-sm:mx-5 mx-auto' >
-        <form onSubmit={submitHandler} className='w-full sm:w-1/2 border border-gray-200 rounded-md p-4 my-10'>
-          <h1 className='font-bold text-xl mb-5'>Sign Up</h1>
-          <div className='my-2'>
-            <Label>Full Name</Label>
+    <AuthLayout signup>
+      <h1>A fresh start.</h1>
+      <p className="auth-description">A few details today. A world of possibility tomorrow.</p>
+      <AuthNotice query={config} />
+      <form onSubmit={submit}>
+        {[
+          ['fullname', 'Full name', 'text', 'name'],
+          ['email', 'Email', 'email', 'email'],
+          ['phoneNumber', 'Phone number', 'tel', 'tel'],
+          ['password', 'Password', 'password', 'new-password'],
+        ].map(([name, label, type, autoComplete]) => (
+          <label key={name} className="block">
+            {label}
             <Input
-              type="text"
-              value={input.fullname}
-              name="fullname"
-              onChange={changeEventHandler}
-              placeholder="Shubham Kumar"
+              name={name}
+              type={type}
+              required
+              minLength={name === 'password' ? 8 : undefined}
+              maxLength={
+                name === 'password' ? 72 : name === 'fullname' ? 200 : name === 'email' ? 254 : 25
+              }
+              autoComplete={autoComplete}
+              value={input[name]}
+              onChange={(e) => setInput({ ...input, [name]: e.target.value })}
             />
-          </div>
-          <div className='my-2'>
-            <Label>Email</Label>
-            <Input
-              type="email"
-              value={input.email}
-              name="email"
-              onChange={changeEventHandler}
-              placeholder="john.doe@gmail.com"
-            />
-          </div>
-          <div className='my-2'>
-            <Label>Phone Number</Label>
-            <Input
-              type="text"
-              value={input.phoneNumber}
-              name="phoneNumber"
-              onChange={changeEventHandler}
-              placeholder="0000000000"
-            />
-          </div>
-          <div className='my-2'>
-            <Label>Password</Label>
-            <Input
-              type="password"
-              value={input.password}
-              name="password"
-              onChange={changeEventHandler}
-              placeholder="12345678"
-            />
-          </div>
-
-          <div className='flex items-center justify-between'>
-            <RadioGroup className="flex items-center gap-4 my-5">
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="radio"
-                  name="role"
-                  value="student"
-                  checked={input.role === "student"}
-                  onChange={changeEventHandler}
-                  className="cursor-pointer"
-                />
-                <Label htmlFor="r1">Student</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="radio"
-                  name="role"
-                  value="recruiter"
-                  checked={input.role === "recruiter"}
-                  onChange={changeEventHandler}
-                  className="cursor-pointer"
-                />
-                <Label htmlFor="r2">Recruiter</Label>
-              </div>
-            </RadioGroup>
-
-            <div className='flex items-center gap-2'>
-              <Label>Profile</Label>
-              <Input
-                accept="image/*"
-                type="file"
-                onChange={changeFileHandler}
-                className="cursor-pointer"
-              />
-            </div>
-          </div>
-          {
-            loading ? <Button className="my-4 w-full"><Loader2 className='mr-2 h-4 w-4 animate-spin ' /> Please wait</Button>
-              :
-              <Button type="submit" className="w-full my-4">Signup</Button>
-          }
-          <span className='text-sm'>Already have an account? <Link to="/login" className='text-blue-600'>Login</Link></span>
-        </form>
-      </div>
-    </div>
-  )
+          </label>
+        ))}
+        <label htmlFor="signup-role">
+          Account type
+          <select
+            id="signup-role"
+            name="role"
+            className="block w-full"
+            value={input.role}
+            onChange={(e) => setInput({ ...input, role: e.target.value })}
+          >
+            <option value="student">Student</option>
+            <option value="recruiter">Recruiter</option>
+          </select>
+        </label>
+        <p className="auth-help-copy">
+          Use at least 8 characters for your password. You can add your photo and resume after
+          confirming your email.
+        </p>
+        {error && <p role="alert">{errorMessage(error)}</p>}
+        <Button disabled={isLoading || !config.data?.configured} type="submit">
+          {isLoading ? 'Creating account…' : 'Create account'}
+        </Button>
+        <p>
+          Have an account? <Link to="/login">Login</Link>
+        </p>
+      </form>
+    </AuthLayout>
+  );
 }
-
-export default Signup
