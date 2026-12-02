@@ -126,6 +126,8 @@ Images must be JPG, PNG, or WebP; resumes must be PDFs. Both have a 5 MB limit a
 
 ## Deployment
 
+For the frontend Vercel project, set Root Directory to either the repository root or `Client` (case sensitive). Both directories contain a `vercel.json` that explicitly installs frontend dependencies including Vite, runs the frontend build, and serves its `dist` directory with SPA fallback routing. These files override dashboard install/build/output settings, preventing a bare `vite build` from running at the repository root. Use Node.js 22.x in the project's build settings. Set `VITE_BACKEND_URL` to the deployed API origin before deploying; it is embedded during the build. Deploy the backend as a separate project with Root Directory `Server` and its required environment variables.
+
 Build the frontend with the intended `VITE_BACKEND_URL`; deploy `Client/dist` with SPA fallback rewrites. Set `FRONTEND_URL` to the exact HTTPS frontend origin. Deploy the API with `cd Server && npm start`, or use its Vercel configuration. Startup validates configuration, connects to MongoDB, and creates indexes before serving. `/health/ready` returns 200 when MongoDB is connected and 503 otherwise. Startup logs the listening port; unexpected request failures and failed media cleanup are logged without returning internal errors to clients.
 
 For different frontend/API sites, set `COOKIE_SAME_SITE=none` and `NODE_ENV=production`. Some browsers block third-party cookies; prefer a shared site or a same-origin API proxy. Verify login, refresh, logout, upload, and authorized resume download in the deployed browser before sharing the demo.
